@@ -97,6 +97,7 @@ class FinanceWidget : GlanceAppWidget() {
         )
 
         val openHomeIntent = Intent(context, MainActivity::class.java).apply {
+            action = "com.minifinance.tracker.ACTION_OPEN_HOME"
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
 
@@ -117,6 +118,7 @@ class FinanceWidget : GlanceAppWidget() {
                 .fillMaxSize()
                 .background(cardBg)
                 .cornerRadius(20.dp)
+                .clickable(actionStartActivity(openHomeIntent))
                 .padding(14.dp),
             verticalAlignment = Alignment.Vertical.CenterVertically
         ) {

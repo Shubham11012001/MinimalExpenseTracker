@@ -3,6 +3,9 @@ package com.minifinance.tracker.data.repository
 import android.content.Context
 import androidx.glance.appwidget.updateAll
 import androidx.room.withTransaction
+import android.net.Uri
+import com.minifinance.tracker.data.export.MonthlyExcelExporter
+import com.minifinance.tracker.data.export.MonthlyExportSummary
 import com.minifinance.tracker.data.local.AppDatabase
 import com.minifinance.tracker.data.local.BudgetEntity
 import com.minifinance.tracker.data.local.ExpenseEntity
@@ -164,6 +167,9 @@ class FinanceRepository(
         val budget = budgetDao.getForMonth(Formatters.monthYearKey(month))?.limitAmount
         return spend to budget
     }
+
+    suspend fun exportMonthlyExcel(month: YearMonth, uri: Uri): Result<MonthlyExportSummary> =
+        MonthlyExcelExporter(context, database).exportMonthToUri(month, uri)
 
     suspend fun notifyWidgetUpdated() {
         runCatching {

@@ -210,7 +210,9 @@ fun MiniFinanceNavHost(
                         uiState = state,
                         onPreviousMonth = { summaryViewModel.previousMonth() },
                         onNextMonth = { summaryViewModel.nextMonth() },
-                        onSaveBudget = { summaryViewModel.saveBudget(it) }
+                        onSaveBudget = { summaryViewModel.saveBudget(it) },
+                        onExportExcelUriSelected = { summaryViewModel.exportMonthlyExcel(it) },
+                        onClearExportMessage = { summaryViewModel.clearExportMessage() }
                     )
                 }
 

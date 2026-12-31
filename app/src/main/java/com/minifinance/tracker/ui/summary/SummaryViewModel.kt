@@ -1,5 +1,6 @@
 package com.minifinance.tracker.ui.summary
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -34,7 +35,16 @@ data class SummaryUiState(
     val categoryBreakdown: List<BreakdownItem> = emptyList(),
     val paymentModeBreakdown: List<BreakdownItem> = emptyList(),
     val expenseCount: Int = 0,
-    val isLoading: Boolean = true
+    val isLoading: Boolean = true,
+    val isExportingExcel: Boolean = false,
+    val exportMessage: String? = null,
+    val isExportError: Boolean = false
+)
+
+private data class ExportUiState(
+    val isExporting: Boolean = false,
+    val message: String? = null,
+    val isError: Boolean = false
 )
 
 class SummaryViewModel(
@@ -42,13 +52,15 @@ class SummaryViewModel(
 ) : ViewModel() {
 
     private val _selectedMonth = MutableStateFlow(YearMonth.now())
+    private val _exportState = MutableStateFlow(ExportUiState())
 
     val uiState: StateFlow<SummaryUiState> = combine(
         _selectedMonth,
         repository.observeAllExpenses(),
         repository.observeAllLoansWithRepayments(),
-        repository.observeAllBudgets()
-    ) { month, expenses, loansWithRepayments, budgets ->
+        repository.observeAllBudgets(),
+        _exportState
+    ) { month, expenses, loansWithRepayments, budgets, exportState ->
         val monthKey = Formatters.monthYearKey(month)
         val monthExpenses = expenses.filter {
             YearMonth.from(Formatters.toLocalDate(it.timestamp)) == month
@@ -130,7 +142,10 @@ class SummaryViewModel(
             categoryBreakdown = categoryBreakdown,
             paymentModeBreakdown = paymentModeBreakdown,
             expenseCount = monthExpenses.size,
-            isLoading = false
+            isLoading = false,
+            isExportingExcel = exportState.isExporting,
+            exportMessage = exportState.message,
+            isExportError = exportState.isError
         )
     }.stateIn(
         scope = viewModelScope,
@@ -151,6 +166,31 @@ class SummaryViewModel(
         viewModelScope.launch {
             repository.setMonthlyBudget(month, limitAmount)
         }
+    }
+
+    fun exportMonthlyExcel(uri: Uri) {
+        val month = _selectedMonth.value
+        viewModelScope.launch {
+            _exportState.value = ExportUiState(isExporting = true)
+            repository.exportMonthlyExcel(month, uri).fold(
+                onSuccess = { summary ->
+                    _exportState.value = ExportUiState(
+                        message = "Exported ${summary.monthKey}: ${summary.expenseCount} expenses, ${summary.lentCount} lent, ${summary.borrowedCount} borrowed.",
+                        isError = false
+                    )
+                },
+                onFailure = { error ->
+                    _exportState.value = ExportUiState(
+                        message = "Excel export failed: ${error.message ?: "Unknown error"}",
+                        isError = true
+                    )
+                }
+            )
+        }
+    }
+
+    fun clearExportMessage() {
+        _exportState.value = _exportState.value.copy(message = null, isError = false)
     }
 
     class Factory(private val repository: FinanceRepository) : ViewModelProvider.Factory {

@@ -2,6 +2,7 @@ package com.minifinance.tracker.ui.summary
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,9 +22,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.minifinance.tracker.R
+import com.minifinance.tracker.data.export.MonthlyExcelExporter
 import com.minifinance.tracker.ui.components.MinimalCard
 import com.minifinance.tracker.ui.components.StatusPill
 import com.minifinance.tracker.ui.components.ThinProgressBar
@@ -55,10 +59,18 @@ fun SummaryScreen(
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onSaveBudget: (Double) -> Unit,
+    onExportExcelUriSelected: (Uri) -> Unit,
+    onClearExportMessage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var showBudgetDialog by remember { mutableStateOf(false) }
+
+    val excelExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(MonthlyExcelExporter.MIME_TYPE_XLSX)
+    ) { uri ->
+        if (uri != null) onExportExcelUriSelected(uri)
+    }
 
     var hasNotifPermission by remember {
         mutableStateOf(
@@ -269,6 +281,91 @@ fun SummaryScreen(
                 barColor = MiniFinanceTheme.colors.emerald,
                 emptyText = "No payment mode data for ${uiState.monthLabel}."
             )
+        }
+
+        // Export Monthly Excel (.xlsx)
+        item {
+            MinimalCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(16.dp)
+            ) {
+                Text(
+                    text = "Monthly Excel Report",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Save ${uiState.monthLabel} as a 3-sheet .xlsx workbook (Expenses, Lent, Borrowed).",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = {
+                        onClearExportMessage()
+                        excelExportLauncher.launch(
+                            MonthlyExcelExporter.reportFileName(uiState.selectedMonth)
+                        )
+                    },
+                    enabled = !uiState.isExportingExcel,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                ) {
+                    if (uiState.isExportingExcel) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text("Generating Excel…", style = MaterialTheme.typography.titleMedium)
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_download),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(
+                            text = "Export Monthly Excel (.xlsx)",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
+
+                uiState.exportMessage?.let { message ->
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                if (uiState.isExportError) R.drawable.ic_close else R.drawable.ic_check
+                            ),
+                            contentDescription = null,
+                            tint = if (uiState.isExportError) {
+                                MiniFinanceTheme.colors.coral
+                            } else {
+                                MiniFinanceTheme.colors.emerald
+                            },
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (uiState.isExportError) {
+                                MiniFinanceTheme.colors.coral
+                            } else {
+                                MiniFinanceTheme.colors.emerald
+                            }
+                        )
+                    }
+                }
+            }
         }
 
         // Month-end Notification status
