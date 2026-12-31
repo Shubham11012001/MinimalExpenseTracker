@@ -46,6 +46,8 @@ import com.minifinance.tracker.ui.home.HomeViewModel
 import com.minifinance.tracker.ui.people.PeopleFilter
 import com.minifinance.tracker.ui.people.PeopleScreen
 import com.minifinance.tracker.ui.people.PeopleViewModel
+import com.minifinance.tracker.ui.reminders.RemindersScreen
+import com.minifinance.tracker.ui.reminders.RemindersViewModel
 import com.minifinance.tracker.ui.summary.SummaryScreen
 import com.minifinance.tracker.ui.summary.SummaryViewModel
 import com.minifinance.tracker.ui.theme.MiniFinanceTheme
@@ -58,7 +60,8 @@ private enum class AppRoute(
     HOME("home", "Home", R.drawable.ic_home),
     PEOPLE("people", "People", R.drawable.ic_people),
     SUMMARY("summary", "Summary", R.drawable.ic_summary),
-    BACKUP("backup", "Backup", null)
+    BACKUP("backup", "Backup", null),
+    REMINDERS("reminders", "Reminders", null)
 }
 
 @Composable
@@ -76,6 +79,9 @@ fun MiniFinanceNavHost(
     val summaryViewModel: SummaryViewModel = viewModel(factory = SummaryViewModel.Factory(app.repository))
     val backupViewModel: BackupViewModel = viewModel(
         factory = BackupViewModel.Factory(app.backupManager, app.preferences, app.repository)
+    )
+    val remindersViewModel: RemindersViewModel = viewModel(
+        factory = RemindersViewModel.Factory(app.repository)
     )
 
     var showQuickAdd by remember { mutableStateOf(false) }
@@ -178,6 +184,7 @@ fun MiniFinanceNavHost(
                     val state by homeViewModel.uiState.collectAsState()
                     HomeScreen(
                         uiState = state,
+                        onOpenReminders = { navController.navigate(AppRoute.REMINDERS.route) },
                         onOpenBackup = { navController.navigate(AppRoute.BACKUP.route) },
                         onOpenLent = {
                             peopleViewModel.selectFilter(PeopleFilter.LENT)
@@ -226,6 +233,31 @@ fun MiniFinanceNavHost(
                         onConfirmRestore = { backupViewModel.confirmRestore(it) },
                         onDismissPreview = { backupViewModel.dismissPreview() },
                         onClearStatus = { backupViewModel.clearStatus() }
+                    )
+                }
+
+                composable(AppRoute.REMINDERS.route) {
+                    val state by remindersViewModel.uiState.collectAsState()
+                    RemindersScreen(
+                        uiState = state,
+                        onBack = { navController.popBackStack() },
+                        onSaveReminder = { existing, title, message, day, hour, minute, recurring ->
+                            remindersViewModel.saveReminder(
+                                existing = existing,
+                                title = title,
+                                message = message,
+                                dayOfMonth = day,
+                                hour = hour,
+                                minute = minute,
+                                isRecurringMonthly = recurring
+                            )
+                        },
+                        onToggleReminder = { reminder, enabled ->
+                            remindersViewModel.toggleReminder(reminder, enabled)
+                        },
+                        onDeleteReminder = { reminder ->
+                            remindersViewModel.deleteReminder(reminder)
+                        }
                     )
                 }
             }

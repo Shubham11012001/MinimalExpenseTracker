@@ -5,6 +5,7 @@ import com.minifinance.tracker.data.backup.BackupManager
 import com.minifinance.tracker.data.local.AppDatabase
 import com.minifinance.tracker.data.prefs.AppPreferences
 import com.minifinance.tracker.data.repository.FinanceRepository
+import com.minifinance.tracker.reminder.ReminderScheduler
 import com.minifinance.tracker.worker.MonthEndReportWorker
 
 class MiniFinanceApp : Application() {
@@ -29,5 +30,6 @@ class MiniFinanceApp : Application() {
 
         MonthEndReportWorker.ensureChannel(this)
         MonthEndReportWorker.scheduleNext(this)
+        ReminderScheduler.ensureChannel(this)
     }
 }

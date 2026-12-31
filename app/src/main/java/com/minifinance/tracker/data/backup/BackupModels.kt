@@ -2,7 +2,7 @@ package com.minifinance.tracker.data.backup
 
 import kotlinx.serialization.Serializable
 
-const val CURRENT_BACKUP_SCHEMA_VERSION = 1
+const val CURRENT_BACKUP_SCHEMA_VERSION = 2
 
 @Serializable
 data class BackupPayload(
@@ -12,7 +12,8 @@ data class BackupPayload(
     val expenses: List<ExpenseBackupDto> = emptyList(),
     val loans: List<LoanBackupDto> = emptyList(),
     val repayments: List<RepaymentBackupDto> = emptyList(),
-    val budgets: List<BudgetBackupDto> = emptyList()
+    val budgets: List<BudgetBackupDto> = emptyList(),
+    val reminders: List<ReminderBackupDto> = emptyList()
 )
 
 @Serializable
@@ -55,6 +56,19 @@ data class BudgetBackupDto(
     val limitAmount: Double
 )
 
+@Serializable
+data class ReminderBackupDto(
+    val id: Long = 0L,
+    val title: String,
+    val message: String = "",
+    val dayOfMonth: Int,
+    val hour: Int = 9,
+    val minute: Int = 0,
+    val isRecurringMonthly: Boolean = true,
+    val isEnabled: Boolean = true,
+    val createdTimestamp: Long = 0L
+)
+
 enum class RestoreMode {
     REPLACE,
     MERGE
@@ -66,6 +80,7 @@ data class BackupPreview(
     val loanCount: Int,
     val repaymentCount: Int,
     val budgetCount: Int,
+    val reminderCount: Int = 0,
     val exportedAt: Long,
     val schemaVersion: Int
 )

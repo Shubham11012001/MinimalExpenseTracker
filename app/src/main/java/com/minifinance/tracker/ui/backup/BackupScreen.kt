@@ -275,8 +275,9 @@ fun BackupScreen(
             title = { Text("Restore Backup?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val reminderPart = if (preview.reminderCount > 0) ", ${preview.reminderCount} reminders" else ""
                     Text(
-                        text = "Found ${preview.expenseCount} expenses, ${preview.loanCount} loans, ${preview.repaymentCount} repayments, and ${preview.budgetCount} budgets.",
+                        text = "Found ${preview.expenseCount} expenses, ${preview.loanCount} loans, ${preview.repaymentCount} repayments, ${preview.budgetCount} budgets$reminderPart.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )

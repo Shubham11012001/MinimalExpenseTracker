@@ -232,7 +232,8 @@ fun QuickAddForm(
                         SelectablePill(
                             label = category,
                             selected = selectedCategory == category,
-                            onClick = { selectedCategory = category }
+                            onClick = { selectedCategory = category },
+                            leadingIconRes = ExpenseCategory.iconResForLabel(category)
                         )
                     }
                 }
@@ -444,8 +445,14 @@ fun SelectablePill(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    leadingIconRes: Int? = null
 ) {
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.background
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Surface(
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(10.dp),
@@ -456,15 +463,24 @@ fun SelectablePill(
         },
         border = if (selected) null else BorderStroke(1.dp, MiniFinanceTheme.colors.border)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) {
-                MaterialTheme.colorScheme.background
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (leadingIconRes != null) {
+                Icon(
+                    painter = painterResource(leadingIconRes),
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = contentColor
+            )
+        }
     }
 }

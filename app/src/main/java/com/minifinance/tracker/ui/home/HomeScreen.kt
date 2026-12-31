@@ -35,6 +35,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.minifinance.tracker.R
 import com.minifinance.tracker.data.local.ExpenseEntity
+import com.minifinance.tracker.data.model.ExpenseCategory
 import com.minifinance.tracker.data.model.LoanType
 import com.minifinance.tracker.ui.components.EmptyStateCard
 import com.minifinance.tracker.ui.components.MinimalCard
@@ -46,6 +47,7 @@ import com.minifinance.tracker.util.Formatters
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
+    onOpenReminders: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenLent: () -> Unit,
     onOpenBorrowed: () -> Unit,
@@ -83,13 +85,23 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(onClick = onOpenBackup) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_settings),
-                        contentDescription = "Backup & Settings",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(22.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onOpenReminders) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_notification),
+                            contentDescription = "Reminders",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    IconButton(onClick = onOpenBackup) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_settings),
+                            contentDescription = "Backup & Settings",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
             }
         }
@@ -430,13 +442,31 @@ private fun ActivityRow(
                 .padding(end = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            val categoryIconRes = if (item is ActivityItem.Expense) {
+                ExpenseCategory.iconResForLabel(item.entity.category)
+            } else {
+                null
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (categoryIconRes != null) {
+                    Icon(
+                        painter = painterResource(categoryIconRes),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)

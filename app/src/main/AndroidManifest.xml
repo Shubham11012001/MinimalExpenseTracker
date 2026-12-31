@@ -3,6 +3,7 @@
 
     <!-- Strictly 100% offline: NO INTERNET permission and NO storage permissions -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".MiniFinanceApp"
@@ -57,6 +58,30 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/quick_expense_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.ShortcutExpenseWidgetReceiver"
+            android:exported="true"
+            android:label="@string/shortcut_expense_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/shortcut_expense_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".reminder.ReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".reminder.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
         </receiver>
 
     </application>

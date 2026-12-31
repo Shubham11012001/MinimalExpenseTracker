@@ -11,9 +11,11 @@ import com.minifinance.tracker.data.local.BudgetEntity
 import com.minifinance.tracker.data.local.ExpenseEntity
 import com.minifinance.tracker.data.local.LoanEntity
 import com.minifinance.tracker.data.local.LoanWithRepayments
+import com.minifinance.tracker.data.local.ReminderEntity
 import com.minifinance.tracker.data.local.RepaymentEntity
 import com.minifinance.tracker.data.model.LoanType
 import com.minifinance.tracker.data.model.PaymentMode
+import com.minifinance.tracker.reminder.ReminderScheduler
 import com.minifinance.tracker.util.Formatters
 import com.minifinance.tracker.widget.FinanceWidget
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +30,7 @@ class FinanceRepository(
     private val loanDao = database.loanDao()
     private val repaymentDao = database.repaymentDao()
     private val budgetDao = database.budgetDao()
+    private val reminderDao = database.reminderDao()
 
     fun observeAllExpenses(): Flow<List<ExpenseEntity>> = expenseDao.observeAll()
 
@@ -170,6 +173,47 @@ class FinanceRepository(
 
     suspend fun exportMonthlyExcel(month: YearMonth, uri: Uri): Result<MonthlyExportSummary> =
         MonthlyExcelExporter(context, database).exportMonthToUri(month, uri)
+
+    fun observeAllReminders(): Flow<List<ReminderEntity>> = reminderDao.getAllFlow()
+
+    suspend fun getAllRemindersOnce(): List<ReminderEntity> = reminderDao.getAllOnce()
+
+    suspend fun saveReminder(reminder: ReminderEntity): Long {
+        val persistedId = if (reminder.id == 0L) {
+            reminderDao.insert(reminder)
+        } else {
+            reminderDao.update(reminder)
+            reminder.id
+        }
+        val persisted = reminder.copy(id = persistedId)
+        if (persisted.isEnabled) {
+            ReminderScheduler.schedule(context, persisted)
+        } else {
+            ReminderScheduler.cancel(context, persistedId)
+        }
+        return persistedId
+    }
+
+    suspend fun setReminderEnabled(reminder: ReminderEntity, enabled: Boolean) {
+        val updated = reminder.copy(isEnabled = enabled)
+        reminderDao.update(updated)
+        if (enabled) {
+            ReminderScheduler.schedule(context, updated)
+        } else {
+            ReminderScheduler.cancel(context, updated.id)
+        }
+    }
+
+    suspend fun deleteReminder(reminder: ReminderEntity) {
+        ReminderScheduler.cancel(context, reminder.id)
+        reminderDao.delete(reminder)
+    }
+
+    suspend fun rescheduleAllReminders(previousIdsToCancel: List<Long> = emptyList()) {
+        previousIdsToCancel.forEach { ReminderScheduler.cancel(context, it) }
+        val enabled = reminderDao.getEnabledReminders()
+        enabled.forEach { ReminderScheduler.schedule(context, it) }
+    }
 
     suspend fun notifyWidgetUpdated() {
         runCatching {

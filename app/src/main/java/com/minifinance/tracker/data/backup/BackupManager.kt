@@ -7,6 +7,7 @@ import com.minifinance.tracker.data.local.AppDatabase
 import com.minifinance.tracker.data.local.BudgetEntity
 import com.minifinance.tracker.data.local.ExpenseEntity
 import com.minifinance.tracker.data.local.LoanEntity
+import com.minifinance.tracker.data.local.ReminderEntity
 import com.minifinance.tracker.data.local.RepaymentEntity
 import com.minifinance.tracker.data.model.LoanType
 import com.minifinance.tracker.data.model.PaymentMode
@@ -70,6 +71,19 @@ class BackupManager(
                         monthYear = b.monthYear,
                         limitAmount = b.limitAmount
                     )
+                },
+                reminders = database.reminderDao().getAllOnce().map { r ->
+                    ReminderBackupDto(
+                        id = r.id,
+                        title = r.title,
+                        message = r.message,
+                        dayOfMonth = r.dayOfMonth,
+                        hour = r.hour,
+                        minute = r.minute,
+                        isRecurringMonthly = r.isRecurringMonthly,
+                        isEnabled = r.isEnabled,
+                        createdTimestamp = r.createdTimestamp
+                    )
                 }
             )
 
@@ -100,6 +114,7 @@ class BackupManager(
                 loanCount = payload.loans.size,
                 repaymentCount = payload.repayments.size,
                 budgetCount = payload.budgets.size,
+                reminderCount = payload.reminders.size,
                 exportedAt = payload.exportedAt,
                 schemaVersion = payload.version
             )
@@ -126,6 +141,12 @@ class BackupManager(
             require(validMonthRegex.matches(it.monthYear)) { "Invalid budget month '${it.monthYear}'." }
             require(it.limitAmount.isFinite() && it.limitAmount > 0.0) { "Invalid budget limit in backup." }
         }
+        payload.reminders.forEach {
+            require(it.title.isNotBlank()) { "Blank reminder title in backup." }
+            require(it.dayOfMonth in 1..31) { "Invalid reminder dayOfMonth: ${it.dayOfMonth}." }
+            require(it.hour in 0..23) { "Invalid reminder hour: ${it.hour}." }
+            require(it.minute in 0..59) { "Invalid reminder minute: ${it.minute}." }
+        }
     }
 
     suspend fun restore(payload: BackupPayload, mode: RestoreMode): Result<Unit> =
@@ -145,6 +166,7 @@ class BackupManager(
         database.loanDao().deleteAll()
         database.expenseDao().deleteAll()
         database.budgetDao().deleteAll()
+        database.reminderDao().deleteAll()
 
         if (payload.budgets.isNotEmpty()) {
             database.budgetDao().insertAll(
@@ -196,6 +218,23 @@ class BackupManager(
                         amountPaid = it.amountPaid,
                         paymentMode = PaymentMode.fromStored(it.paymentMode),
                         timestamp = it.timestamp
+                    )
+                }
+            )
+        }
+        if (payload.reminders.isNotEmpty()) {
+            database.reminderDao().insertAll(
+                payload.reminders.map {
+                    ReminderEntity(
+                        id = it.id,
+                        title = it.title.trim(),
+                        message = it.message.trim(),
+                        dayOfMonth = it.dayOfMonth.coerceIn(1, 31),
+                        hour = it.hour.coerceIn(0, 23),
+                        minute = it.minute.coerceIn(0, 59),
+                        isRecurringMonthly = it.isRecurringMonthly,
+                        isEnabled = it.isEnabled,
+                        createdTimestamp = if (it.createdTimestamp > 0L) it.createdTimestamp else System.currentTimeMillis()
                     )
                 }
             )
@@ -306,6 +345,35 @@ class BackupManager(
                         )
                     )
                 }
+            }
+        }
+
+        // Reminders: insert non-duplicate reminders (compatible with older backups lacking reminders)
+        if (payload.reminders.isNotEmpty()) {
+            val existingReminders = database.reminderDao().getAllOnce()
+            val newReminders = payload.reminders.filter { dto ->
+                existingReminders.none { existing ->
+                    existing.title.equals(dto.title.trim(), ignoreCase = true) &&
+                        existing.dayOfMonth == dto.dayOfMonth &&
+                        existing.hour == dto.hour &&
+                        existing.minute == dto.minute &&
+                        existing.isRecurringMonthly == dto.isRecurringMonthly
+                }
+            }.map {
+                ReminderEntity(
+                    id = 0L,
+                    title = it.title.trim(),
+                    message = it.message.trim(),
+                    dayOfMonth = it.dayOfMonth.coerceIn(1, 31),
+                    hour = it.hour.coerceIn(0, 23),
+                    minute = it.minute.coerceIn(0, 59),
+                    isRecurringMonthly = it.isRecurringMonthly,
+                    isEnabled = it.isEnabled,
+                    createdTimestamp = if (it.createdTimestamp > 0L) it.createdTimestamp else System.currentTimeMillis()
+                )
+            }
+            if (newReminders.isNotEmpty()) {
+                database.reminderDao().insertAll(newReminders)
             }
         }
     }

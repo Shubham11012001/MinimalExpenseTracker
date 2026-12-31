@@ -114,3 +114,33 @@ interface BudgetDao {
     @Query("DELETE FROM budgets")
     suspend fun deleteAll()
 }
+
+@Dao
+interface ReminderDao {
+    @Query("SELECT * FROM reminders ORDER BY dayOfMonth ASC, hour ASC, minute ASC, id ASC")
+    fun getAllFlow(): Flow<List<ReminderEntity>>
+
+    @Query("SELECT * FROM reminders WHERE isEnabled = 1 ORDER BY dayOfMonth ASC, hour ASC, minute ASC")
+    suspend fun getEnabledReminders(): List<ReminderEntity>
+
+    @Query("SELECT * FROM reminders WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): ReminderEntity?
+
+    @Query("SELECT * FROM reminders ORDER BY createdTimestamp ASC")
+    suspend fun getAllOnce(): List<ReminderEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(reminder: ReminderEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(reminders: List<ReminderEntity>)
+
+    @Update
+    suspend fun update(reminder: ReminderEntity)
+
+    @Delete
+    suspend fun delete(reminder: ReminderEntity)
+
+    @Query("DELETE FROM reminders")
+    suspend fun deleteAll()
+}

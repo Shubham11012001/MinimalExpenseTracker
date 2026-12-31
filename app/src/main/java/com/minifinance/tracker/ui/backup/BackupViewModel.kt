@@ -64,7 +64,7 @@ class BackupViewModel(
                 onSuccess = { payload ->
                     preferences.setLastBackupTimestamp(payload.exportedAt)
                     _transient.value = TransientBackupState(
-                        statusMessage = "Exported ${payload.expenses.size} expenses, ${payload.loans.size} loans, ${payload.repayments.size} repayments, and ${payload.budgets.size} budgets.",
+                        statusMessage = "Exported ${payload.expenses.size} expenses, ${payload.loans.size} loans, ${payload.repayments.size} repayments, ${payload.budgets.size} budgets, and ${payload.reminders.size} reminders.",
                         isError = false
                     )
                 },
@@ -104,13 +104,18 @@ class BackupViewModel(
         val preview = _transient.value.pendingPreview ?: return
         viewModelScope.launch {
             _transient.value = TransientBackupState(isBusy = true)
+            val previousReminderIds = repository.getAllRemindersOnce().map { it.id }
             val result = backupManager.restore(preview.payload, mode)
             result.fold(
                 onSuccess = {
                     repository.notifyWidgetUpdated()
+                    repository.rescheduleAllReminders(
+                        previousIdsToCancel = if (mode == RestoreMode.REPLACE) previousReminderIds else emptyList()
+                    )
                     val verb = if (mode == RestoreMode.REPLACE) "Replaced" else "Merged"
+                    val reminderSuffix = if (preview.reminderCount > 0) ", ${preview.reminderCount} reminders" else ""
                     _transient.value = TransientBackupState(
-                        statusMessage = "$verb backup data successfully (${preview.expenseCount} expenses, ${preview.loanCount} loans, ${preview.budgetCount} budgets).",
+                        statusMessage = "$verb backup data successfully (${preview.expenseCount} expenses, ${preview.loanCount} loans, ${preview.budgetCount} budgets$reminderSuffix).",
                         isError = false
                     )
                 },

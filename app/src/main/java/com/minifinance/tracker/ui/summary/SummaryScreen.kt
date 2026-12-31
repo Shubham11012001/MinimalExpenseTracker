@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.minifinance.tracker.R
 import com.minifinance.tracker.data.export.MonthlyExcelExporter
+import com.minifinance.tracker.data.model.ExpenseCategory
 import com.minifinance.tracker.ui.components.MinimalCard
 import com.minifinance.tracker.ui.components.StatusPill
 import com.minifinance.tracker.ui.components.ThinProgressBar
@@ -498,11 +499,25 @@ private fun BreakdownCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = entry.label,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                val iconRes = ExpenseCategory.iconResForLabel(entry.label)
+                                if (iconRes != null) {
+                                    Icon(
+                                        painter = painterResource(iconRes),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Text(
+                                    text = entry.label,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                             Text(
                                 text = "${Formatters.formatCurrency(entry.amount)} · ${(entry.percentage * 100).roundToInt()}%",
                                 style = MaterialTheme.typography.labelLarge.copy(

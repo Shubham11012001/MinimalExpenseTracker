@@ -5,6 +5,10 @@
     <string name="widget_description">See today\'s spend, remaining budget, and log expenses or IOUs in one tap.</string>
     <string name="quick_expense_widget_name">MiniFinance + Expense</string>
     <string name="quick_expense_widget_description">Compact one-tap button to log a new expense.</string>
+    <string name="shortcut_expense_widget_name">Quick Expense (1x1)</string>
+    <string name="shortcut_expense_widget_description">Single-cell + shortcut to log a new expense in one tap.</string>
     <string name="notification_channel_name">Month-End Summary</string>
     <string name="notification_channel_description">Monthly spending summary delivered on the last day of each month.</string>
+    <string name="reminders_channel_name">Custom Reminders</string>
+    <string name="reminders_channel_description">User-defined recurring or one-time payment and budget reminders.</string>
 </resources>

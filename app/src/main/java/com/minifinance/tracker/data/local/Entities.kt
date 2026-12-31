@@ -70,3 +70,17 @@ data class BudgetEntity(
     val monthYear: String,
     val limitAmount: Double
 )
+
+@Entity(tableName = "reminders")
+data class ReminderEntity(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0L,
+    val title: String,
+    val message: String = "",
+    val dayOfMonth: Int,
+    val hour: Int = 9,
+    val minute: Int = 0,
+    val isRecurringMonthly: Boolean = true,
+    val isEnabled: Boolean = true,
+    val createdTimestamp: Long = System.currentTimeMillis()
+)
