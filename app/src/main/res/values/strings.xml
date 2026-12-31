@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MiniFinance</string>
+    <string name="widget_name">MiniFinance Quick Add</string>
+    <string name="widget_description">See today\'s spend, remaining budget, and log expenses or IOUs in one tap.</string>
+    <string name="notification_channel_name">Month-End Summary</string>
+    <string name="notification_channel_description">Monthly spending summary delivered on the last day of each month.</string>
+</resources>

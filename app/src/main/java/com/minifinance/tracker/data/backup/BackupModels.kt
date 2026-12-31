@@ -1,0 +1,71 @@
+package com.minifinance.tracker.data.backup
+
+import kotlinx.serialization.Serializable
+
+const val CURRENT_BACKUP_SCHEMA_VERSION = 1
+
+@Serializable
+data class BackupPayload(
+    val version: Int = CURRENT_BACKUP_SCHEMA_VERSION,
+    val app: String = "MiniFinance",
+    val exportedAt: Long,
+    val expenses: List<ExpenseBackupDto> = emptyList(),
+    val loans: List<LoanBackupDto> = emptyList(),
+    val repayments: List<RepaymentBackupDto> = emptyList(),
+    val budgets: List<BudgetBackupDto> = emptyList()
+)
+
+@Serializable
+data class ExpenseBackupDto(
+    val id: Long = 0L,
+    val amount: Double,
+    val category: String,
+    val paymentMode: String,
+    val note: String = "",
+    val timestamp: Long
+)
+
+@Serializable
+data class LoanBackupDto(
+    val id: Long = 0L,
+    val type: String,
+    val personName: String,
+    val amount: Double,
+    val paidBackAmount: Double = 0.0,
+    val paymentMode: String,
+    val createdTimestamp: Long,
+    val promisedReturnDate: Long? = null,
+    val settledDate: Long? = null,
+    val isSettled: Boolean = false,
+    val note: String = ""
+)
+
+@Serializable
+data class RepaymentBackupDto(
+    val id: Long = 0L,
+    val loanId: Long,
+    val amountPaid: Double,
+    val paymentMode: String,
+    val timestamp: Long
+)
+
+@Serializable
+data class BudgetBackupDto(
+    val monthYear: String,
+    val limitAmount: Double
+)
+
+enum class RestoreMode {
+    REPLACE,
+    MERGE
+}
+
+data class BackupPreview(
+    val payload: BackupPayload,
+    val expenseCount: Int,
+    val loanCount: Int,
+    val repaymentCount: Int,
+    val budgetCount: Int,
+    val exportedAt: Long,
+    val schemaVersion: Int
+)

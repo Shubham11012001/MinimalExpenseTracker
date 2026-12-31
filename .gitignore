@@ -1,0 +1,56 @@
+# Built application files
+*.aab
+*.ap_
+*.dex
+# Allow APKs to be committed for direct Android download
+!*.apk
+
+# Files for the ART/Dalvik VM
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+release/
+
+# Gradle & Kotlin build caches
+.gradle/
+.kotlin/
+/build/
+/app/build/*
+!/app/build/outputs/
+/app/build/outputs/*
+!/app/build/outputs/apk/
+/app/build/outputs/apk/*/*
+!/app/build/outputs/apk/**/*.apk
+
+# Keep the Gradle wrapper JAR tracked
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local configuration (SDK paths, machine-specific settings)
+local.properties
+
+# Android Studio / IntelliJ IDEA
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing keys & secrets (never commit!)
+*.jks
+*.keystore
+keystore.properties
+
+# Profiler, lint, and crash logs
+*.hprof
+*.log
+hs_err_pid*
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Exported finance backups (keep personal data out of git)
+finance_backup_*.json
